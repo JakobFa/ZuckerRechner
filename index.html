@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Getränkerechner</title>
+<meta name="description" content="Rechner für Ausdauer-Getränke: Maltodextrin, Fructose, Natrium und Konzentration.">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --panel-2:#f0f2f5; --line:#dfe3e8;
+  --fg:#15181d; --muted:#5c6470; --accent:#c2410c; --accent-soft:#fff1e7;
+  --ok:#15803d; --warn:#b45309; --bad:#b91c1c; --thin:#0369a1;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1013; --panel:#171a1f; --panel-2:#1f2329; --line:#2c3138;
+    --fg:#e9ecf1; --muted:#98a1ae; --accent:#fb923c; --accent-soft:#2a1b10;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; --thin:#38bdf8;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+.wrap{max-width:960px;margin:0 auto;padding:24px 16px 64px}
+header{margin-bottom:20px}
+h1{font-size:1.6rem;margin:0 0 4px;letter-spacing:-.02em}
+header p{margin:0;color:var(--muted);font-size:.92rem}
+.tabs{display:flex;gap:4px;background:var(--panel-2);padding:4px;border-radius:12px;margin:20px 0;flex-wrap:wrap}
+.tabs button{
+  flex:1 1 auto;min-width:120px;border:0;background:transparent;color:var(--muted);
+  font:inherit;font-weight:600;font-size:.9rem;padding:9px 12px;border-radius:9px;cursor:pointer;
+}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card h2{font-size:1rem;margin:0 0 14px;letter-spacing:-.01em}
+.card h2 .sub{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.field label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+.field .row{display:flex;align-items:center;gap:8px}
+input[type=number],select{
+  width:100%;background:var(--panel-2);color:var(--fg);border:1px solid var(--line);
+  border-radius:9px;padding:9px 10px;font:inherit;font-variant-numeric:tabular-nums;
+}
+input[type=number]:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.unit{color:var(--muted);font-size:.85rem;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat{background:var(--panel-2);border-radius:11px;padding:12px}
+.stat .k{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:1.45rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px}
+.stat .v small{font-size:.8rem;font-weight:600;color:var(--muted);margin-left:3px}
+.stat.hero{background:var(--accent-soft);border:1px solid var(--accent)}
+.meter{margin-top:14px}
+.meter .bar{position:relative;height:26px;border-radius:8px;overflow:hidden;display:flex}
+.meter .bar span{display:block;font-size:.68rem;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
+.z1{background:#0369a1}.z2{background:#15803d}.z3{background:#b45309}.z4{background:#b91c1c}
+.needle{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--fg);border-radius:2px;transition:left .15s ease;box-shadow:0 0 0 2px var(--panel)}
+.scale{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+.b-ok{background:var(--ok);color:#fff}.b-warn{background:var(--warn);color:#fff}
+.b-bad{background:var(--bad);color:#fff}.b-thin{background:var(--thin);color:#fff}
+.note{font-size:.87rem;color:var(--muted);margin:12px 0 0}
+.note strong{color:var(--fg)}
+.hint{background:var(--panel-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:10px 12px;font-size:.87rem;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+pre{background:var(--panel-2);border-radius:10px;padding:14px;overflow-x:auto;font-size:.82rem;line-height:1.7;margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.chip{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;font-weight:600;color:var(--fg);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:32px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>RAG Getränkerechner</h1>
+  <p>Malto/Fructose-Mix, Natrium und Konzentration für Ultra-Distanzen.</p>
+</header>
+
+<div class="tabs" role="tablist">
+  <button role="tab" id="t-mix"   aria-selected="true"  aria-controls="p-mix">Mischung</button>
+  <button role="tab" id="t-conc"  aria-selected="false" aria-controls="p-conc">Konzentrat &amp; Rucksack</button>
+  <button role="tab" id="t-ref"   aria-selected="false" aria-controls="p-ref">Referenz</button>
+</div>
+
+<!-- ============ MISCHUNG ============ -->
+<section id="p-mix" role="tabpanel" aria-labelledby="t-mix">
+  <div class="card">
+    <h2>Eingaben</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="m-dur">Dauer</label>
+        <div class="row"><input type="number" id="m-dur" value="3" min="0.25" step="0.25"><span class="unit">h</span></div>
+      </div>
+      <div class="field">
+        <label for="m-rate">KH-Rate</label>
+        <div class="row"><input type="number" id="m-rate" value="60" min="10" max="140" step="5"><span class="unit">g/h</span></div>
+      </div>
+      <div class="field">
+        <label for="m-water">Wasser</label>
+        <div class="row"><input type="number" id="m-water" value="2" min="0.1" step="0.1"><span class="unit">L</span></div>
+      </div>
+      <div class="field">
+        <label for="m-na">Natrium-Ziel</label>
+        <div class="row"><input type="number" id="m-na" value="500" min="0" max="1500" step="50"><span class="unit">mg/L</span></div>
+      </div>
+      <div class="field">
+        <label for="m-ratio">Verhältnis Malto : Fructose</label>
+        <select id="m-ratio">
+          <option value="auto" selected>Automatisch (nach Rate)</option>
+          <option value="99">Nur Maltodextrin</option>
+          <option value="3">3 : 1</option>
+          <option value="2.3">2,3 : 1</option>
+          <option value="2">2 : 1</option>
+          <option value="1.5">1,5 : 1</option>
+          <option value="1">1 : 1</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Presets</label>
+        <div class="chips">
+          <button class="chip" data-preset="test">Getestete Mischung</button>
+          <button class="chip" data-preset="rag">RAG 30 h</button>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="m-ratio-note"></p>
+  </div>
+
+  <div class="card">
+    <h2>Rezept <span class="sub" id="m-recipe-sub"></span></h2>
+    <div class="out">
+      <div class="stat hero"><div class="k">Maltodextrin</div><div class="v"><span id="o-malto">0</span><small>g</small></div></div>
+      <div class="stat hero"><div class="k">Fructose</div><div class="v"><span id="o-fruc">0</span><small>g</small></div></div>
+      <div class="stat hero"><div class="k">Salz (NaCl)</div><div class="v"><span id="o-salt">0</span><small>g</small></div></div>
+      <div class="stat"><div class="k">Kohlenhydrate</div><div class="v"><span id="o-carbs">0</span><small>g</small></div></div>
+      <div class="stat"><div class="k">Energie</div><div class="v"><span id="o-kcal">0</span><small>kcal</small></div></div>
+      <div class="stat"><div class="k">pro Stunde</div><div class="v"><span id="o-kcalh">0</span><small>kcal/h</small></div></div>
+      <div class="stat"><div class="k">Natrium gesamt</div><div class="v"><span id="o-natot">0</span><small>mg</small></div></div>
+      <div class="stat"><div class="k">Trinkmenge</div><div class="v"><span id="o-mlh">0</span><small>ml/h</small></div></div>
+    </div>
+    <div class="hint" id="m-salt-hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>Konzentration <span class="sub" id="o-conc-label"></span></h2>
+    <div class="out" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+      <div class="stat"><div class="k">Konzentration</div><div class="v"><span id="o-conc">0</span><small>%</small></div></div>
+      <div class="stat"><div class="k">Bewertung</div><div class="v" style="font-size:1rem;padding-top:6px"><span class="badge" id="o-badge">–</span></div></div>
+      <div class="stat"><div class="k">Wasser für 6–8 %</div><div class="v" style="font-size:1.15rem"><span id="o-target">–</span><small>L</small></div></div>
+    </div>
+    <div class="meter">
+      <div class="bar">
+        <span class="z1" style="flex:6">&lt; 6 %</span>
+        <span class="z2" style="flex:2">6–8</span>
+        <span class="z3" style="flex:2">8–10</span>
+        <span class="z4" style="flex:10">&gt; 10 %</span>
+        <div class="needle" id="o-needle" style="left:0%"></div>
+      </div>
+      <div class="scale"><span>0 %</span><span>5</span><span>10</span><span>15</span><span>20 %</span></div>
+    </div>
+    <p class="note" id="o-conc-note"></p>
+  </div>
+</section>
+
+<!-- ============ KONZENTRAT ============ -->
+<section id="p-conc" role="tabpanel" aria-labelledby="t-conc" hidden>
+  <div class="card">
+    <h2>Flaschen konzentriert, Rucksack Wasser</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="c-dur">Abschnitt ohne Nachfüllen</label>
+        <div class="row"><input type="number" id="c-dur" value="6" min="0.5" step="0.5"><span class="unit">h</span></div>
+      </div>
+      <div class="field">
+        <label for="c-rate">KH-Rate</label>
+        <div class="row"><input type="number" id="c-rate" value="60" min="10" max="140" step="5"><span class="unit">g/h</span></div>
+      </div>
+      <div class="field">
+        <label for="c-bottle">Flaschenvolumen gesamt</label>
+        <div class="row"><input type="number" id="c-bottle" value="2" min="0.2" step="0.1"><span class="unit">L</span></div>
+      </div>
+      <div class="field">
+        <label for="c-target">Ziel-Konzentration im Magen</label>
+        <div class="row"><input type="number" id="c-target" value="7" min="4" max="10" step="0.5"><span class="unit">%</span></div>
+      </div>
+      <div class="field">
+        <label for="c-na">Natrium-Ziel (auf Gesamtflüssigkeit)</label>
+        <div class="row"><input type="number" id="c-na" value="500" min="0" max="1500" step="50"><span class="unit">mg/L</span></div>
+      </div>
+      <div class="field">
+        <label for="c-ratio">Verhältnis Malto : Fructose</label>
+        <select id="c-ratio">
+          <option value="auto" selected>Automatisch (nach Rate)</option>
+          <option value="99">Nur Maltodextrin</option>
+          <option value="3">3 : 1</option>
+          <option value="2.3">2,3 : 1</option>
+          <option value="2">2 : 1</option>
+          <option value="1.5">1,5 : 1</option>
+          <option value="1">1 : 1</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>In die Flaschen</h2>
+    <div class="out">
+      <div class="stat hero"><div class="k">Maltodextrin</div><div class="v"><span id="c-malto">0</span><small>g</small></div></div>
+      <div class="stat hero"><div class="k">Fructose</div><div class="v"><span id="c-fruc">0</span><small>g</small></div></div>
+      <div class="stat hero"><div class="k">Salz (NaCl)</div><div class="v"><span id="c-salt">0</span><small>g</small></div></div>
+      <div class="stat"><div class="k">Flaschen-Konz.</div><div class="v"><span id="c-conc">0</span><small>%</small></div></div>
+    </div>
+    <div class="hint" id="c-verdict"></div>
+  </div>
+
+  <div class="card">
+    <h2>Aus dem Trinkrucksack nachtrinken</h2>
+    <div class="out">
+      <div class="stat hero"><div class="k">Zusatzwasser</div><div class="v"><span id="c-extra">0</span><small>L</small></div></div>
+      <div class="stat"><div class="k">Gesamtflüssigkeit</div><div class="v"><span id="c-total">0</span><small>L</small></div></div>
+      <div class="stat"><div class="k">Konzentrat</div><div class="v"><span id="c-perh">0</span><small>ml/h</small></div></div>
+      <div class="stat"><div class="k">Wasser</div><div class="v"><span id="c-waterh">0</span><small>ml/h</small></div></div>
+    </div>
+    <p class="note">Pro Schluck Konzentrat rund <strong id="c-ratio-note">–</strong> Wasser hinterher, damit die Mischung im Magen bei der Ziel-Konzentration landet.</p>
+  </div>
+</section>
+
+<!-- ============ REFERENZ ============ -->
+<section id="p-ref" role="tabpanel" aria-labelledby="t-ref" hidden>
+  <div class="card">
+    <h2>Zielwerte Drink</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Parameter</th><th>Zielwert</th></tr></thead>
+      <tbody>
+        <tr><td>Kohlenhydrate pro Stunde</td><td class="num">60 g/h (verlässliche Drink-Basis)</td></tr>
+        <tr><td>Verhältnis Malto:Fructose</td><td class="num">3 : 1</td></tr>
+        <tr><td>Natrium-Ziel</td><td class="num">~500 mg/L</td></tr>
+        <tr><td>Ziel-Konzentration</td><td class="num">6–8 % (isoton)</td></tr>
+        <tr><td>Energie</td><td class="num">~240 kcal/h aus dem Drink</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Konzentrations-Bewertung</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Konzentration</th><th>Bewertung</th><th>Bedeutung</th></tr></thead>
+      <tbody>
+        <tr><td class="num">&lt; 5 %</td><td>Dünn</td><td>Sehr verträglich, wenig Energie pro Schluck</td></tr>
+        <tr><td class="num">6–8 %</td><td>Optimal</td><td>Isotoner Zielbereich, zügige Magenentleerung</td></tr>
+        <tr><td class="num">8–10 %</td><td>Grenzwertig</td><td>Bei viel Malto machbar, vorsichtig bei Hitze/Intensität</td></tr>
+        <tr><td class="num">&gt; 10 %</td><td>Hoch</td><td>Sirupartig, Magenentleerung bremst, mehr Wasser nötig</td></tr>
+        <tr><td class="num">~30 %</td><td>Gel-Bereich</td><td>Nicht mehr trinkbar, nur dosiert mit viel Wasser hinterher</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Verhältnis nach Rate</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Rate</th><th>Malto : Fructose</th><th>Grund</th></tr></thead>
+      <tbody>
+        <tr><td class="num">≤ 60 g/h</td><td class="num">3 : 1</td><td>Fructose optional, SGLT1 nicht gesättigt</td></tr>
+        <tr><td class="num">65–75 g/h</td><td class="num">~2,3 : 1</td><td>Übergang, Fructose gewöhnen</td></tr>
+        <tr><td class="num">80–90 g/h</td><td class="num">2 : 1</td><td>Klassisch, am besten erprobt</td></tr>
+        <tr><td class="num">95–105 g/h</td><td class="num">1,5 : 1</td><td>GLUT5 stärker nutzen</td></tr>
+        <tr><td class="num">≥ 110 g/h</td><td class="num">1 : 1</td><td>Maximale Ausnutzung beider Transportwege</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">Bei 60 g/h liegt der Malto-Anteil bei ~45 g/h und damit unter der SGLT1-Sättigungsgrenze (~60 g/h); die 15 g/h Fructose laufen über GLUT5. Beide Wege bleiben unter Kapazität — mehr Aufnahme-Puffer bei gleicher Gesamtmenge.</p>
+  </div>
+
+  <div class="card">
+    <h2>Grundformeln</h2>
+    <pre>Gesamt-KH (g)     = Rate (g/h) × Dauer (h)
+Malto (g)         = Gesamt-KH × Malto-Anteil
+Fructose (g)      = Gesamt-KH × (1 − Malto-Anteil)
+Konzentration (%) = Gesamt-KH (g) / Wasser (ml) × 100
+Salz NaCl (g)     = Natrium-Ziel (mg/L) × Wasser (L) × 2,54 / 1000
+Energie (kcal)    = KH (g) × 4</pre>
+    <p class="note">Faktor 2,54: Umrechnung Natrium → Kochsalz (NaCl ist zu ~39,3 % Natrium). Kohlenhydrate liefern ~4 kcal/g, Malto und Fructose identisch.</p>
+  </div>
+
+  <div class="card">
+    <h2>Trinkrucksack-Setup</h2>
+    <p class="note">Rucksack: <strong>nur Wasser</strong>. Flaschen: <strong>konzentriertes Getränk</strong>, empfohlen 15–20 % (nicht 30 % — das ist Gel-Territorium). Zum konzentrierten Schluck zeitnah Rucksack-Wasser trinken, damit die Mischung im Magen auf 6–8 % runterverdünnt. Da viel reines Wasser getrunken wird: Natrium ins Konzentrat oder separate Salzkapseln. Für RAG (30+ h) Pulver trocken mitnehmen und unterwegs frisch anmischen.</p>
+  </div>
+</section>
+
+<footer>Rechner auf Basis der eigenen RAG-Fueling-Strategie · keine medizinische Beratung</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const nf = (v, d = 1) => Number(v).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
+const NA_TO_NACL = 2.54;
+
+// Empfohlenes Malto:Fructose-Verhältnis nach KH-Rate
+function autoRatio(rate){
+  if (rate <= 62)  return 3;
+  if (rate <= 77)  return 2.3;
+  if (rate <= 92)  return 2;
+  if (rate <= 107) return 1.5;
+  return 1;
+}
+const ratioLabel = r => r >= 99 ? 'nur Malto' : nf(r, r % 1 ? 1 : 0) + ' : 1';
+const maltoShare = r => r / (r + 1);
+
+function rating(c){
+  if (c >= 25) return {t:'Gel-Bereich', cls:'b-bad',  note:'Nicht mehr trinkbar. Nur dosiert schlucken und viel Wasser hinterher.'};
+  if (c > 10)  return {t:'Hoch',        cls:'b-bad',  note:'Sirupartig, die Magenentleerung bremst. Mehr Wasser nötig — oder bewusst als Konzentrat fahren.'};
+  if (c > 8)   return {t:'Grenzwertig', cls:'b-warn', note:'Bei hohem Malto-Anteil machbar, aber vorsichtig bei Hitze und höherer Intensität.'};
+  if (c >= 6)  return {t:'Optimal',     cls:'b-ok',   note:'Isotoner Zielbereich mit zügiger Magenentleerung.'};
+  return {t:'Dünn', cls:'b-thin', note:'Sehr verträglich, aber wenig Energie pro Schluck — bei Hitze durchaus gewollt.'};
+}
+
+function calcMix(){
+  const dur   = Math.max(+$('m-dur').value   || 0, 0);
+  const rate  = Math.max(+$('m-rate').value  || 0, 0);
+  const waterL= Math.max(+$('m-water').value || 0, 0.01);
+  const na    = Math.max(+$('m-na').value    || 0, 0);
+  const sel   = $('m-ratio').value;
+  const ratio = sel === 'auto' ? autoRatio(rate) : +sel;
+
+  const carbs = rate * dur;
+  const malto = carbs * maltoShare(ratio);
+  const fruc  = carbs - malto;
+  const salt  = na * waterL * NA_TO_NACL / 1000;
+  const kcal  = carbs * 4;
+  const conc  = carbs / (waterL * 1000) * 100;
+
+  $('o-malto').textContent = nf(malto, 0);
+  $('o-fruc').textContent  = nf(fruc, 0);
+  $('o-salt').textContent  = nf(salt, 1);
+  $('o-carbs').textContent = nf(carbs, 0);
+  $('o-kcal').textContent  = nf(kcal, 0);
+  $('o-kcalh').textContent = dur ? nf(kcal / dur, 0) : '–';
+  $('o-natot').textContent = nf(na * waterL, 0);
+  $('o-mlh').textContent   = dur ? nf(waterL * 1000 / dur, 0) : '–';
+  $('o-conc').textContent  = nf(conc, 1);
+
+  $('m-recipe-sub').textContent = `${nf(waterL,1)} L · ${ratioLabel(ratio)} · ${nf(rate,0)} g/h über ${nf(dur,1)} h`;
+  $('m-ratio-note').innerHTML = sel === 'auto'
+    ? `Bei ${nf(rate,0)} g/h empfohlen: <strong>${ratioLabel(ratio)}</strong> — daraus ${nf(rate*maltoShare(ratio),0)} g/h Malto (SGLT1, Grenze ~60 g/h) und ${nf(rate*(1-maltoShare(ratio)),0)} g/h Fructose (GLUT5).`
+    : `Manuell gewählt: <strong>${ratioLabel(ratio)}</strong> — ${nf(rate*maltoShare(ratio),0)} g/h Malto, ${nf(rate*(1-maltoShare(ratio)),0)} g/h Fructose.`;
+  $('m-salt-hint').innerHTML = `<strong>${nf(salt,1)} g Salz</strong> ergeben ${nf(na*waterL,0)} mg Natrium — das sind ${nf(na,0)} mg/L. Zum Abmessen: ein gestrichener Teelöffel wiegt rund 5–6 g.`;
+
+  const r = rating(conc);
+  const badge = $('o-badge');
+  badge.textContent = r.t;
+  badge.className = 'badge ' + r.cls;
+  $('o-conc-label').textContent = r.t;
+  $('o-conc-note').innerHTML = r.note;
+  $('o-needle').style.left = Math.min(conc / 20 * 100, 100) + '%';
+
+  // Wasser für 8 % bzw. 6 %: KH(g)/80 bzw. KH(g)/60 ergibt direkt Liter
+  $('o-target').textContent = carbs > 0 ? `${nf(carbs/80,1)}–${nf(carbs/60,1)}` : '–';
+}
+
+function calcConc(){
+  const dur    = Math.max(+$('c-dur').value    || 0, 0);
+  const rate   = Math.max(+$('c-rate').value   || 0, 0);
+  const bottle = Math.max(+$('c-bottle').value || 0, 0.01);
+  const target = Math.min(Math.max(+$('c-target').value || 7, 1), 30);
+  const na     = Math.max(+$('c-na').value     || 0, 0);
+  const sel    = $('c-ratio').value;
+  const ratio  = sel === 'auto' ? autoRatio(rate) : +sel;
+
+  const carbs = rate * dur;
+  const malto = carbs * maltoShare(ratio);
+  const fruc  = carbs - malto;
+  const conc  = carbs / (bottle * 1000) * 100;
+  const totalL = carbs / (target / 100) / 1000;   // Gesamtflüssigkeit für Ziel-Konzentration
+  const extraL = Math.max(totalL - bottle, 0);
+  const salt   = na * totalL * NA_TO_NACL / 1000; // Natrium auf die gesamte getrunkene Flüssigkeit
+
+  $('c-malto').textContent = nf(malto, 0);
+  $('c-fruc').textContent  = nf(fruc, 0);
+  $('c-salt').textContent  = nf(salt, 1);
+  $('c-conc').textContent  = nf(conc, 1);
+  $('c-extra').textContent = nf(extraL, 1);
+  $('c-total').textContent = nf(totalL, 1);
+  $('c-perh').textContent  = dur ? nf(bottle * 1000 / dur, 0) : '–';
+  $('c-waterh').textContent= dur ? nf(extraL * 1000 / dur, 0) : '–';
+  $('c-ratio-note').textContent = bottle > 0 ? `${nf(extraL / bottle, 1)} × so viel` : '–';
+
+  let v;
+  if (conc > 25)      v = `<strong>${nf(conc,1)} % — Gel-Territorium.</strong> Kaum noch trinkbar. Flaschenvolumen erhöhen oder den Abschnitt kürzer planen.`;
+  else if (conc > 20) v = `<strong>${nf(conc,1)} % — über der Empfehlung.</strong> Für Flaschen sind 15–20 % das sinnvolle Maximum.`;
+  else if (conc >= 15)v = `<strong>${nf(conc,1)} % — im empfohlenen Konzentrat-Fenster (15–20 %).</strong> Diszipliniert Wasser nachtrinken.`;
+  else if (conc > 10) v = `<strong>${nf(conc,1)} % — dickes Getränk, aber unter dem Konzentrat-Fenster.</strong> Läuft, kostet nur mehr Flaschenvolumen als nötig.`;
+  else                v = `<strong>${nf(conc,1)} % — trinkfertig statt konzentriert.</strong> Für den Konzentrat-Ansatz kleinere Flaschen wählen.`;
+  $('c-verdict').innerHTML = v + ` Salz auf die gesamte Flüssigkeit gerechnet, da das Rucksack-Wasser pur ist.`;
+}
+
+const presets = {
+  test: {dur:3,  rate:60, water:2, ratio:'3'},
+  rag:  {dur:30, rate:60, water:25, ratio:'auto'}
+};
+document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+  const p = presets[b.dataset.preset];
+  $('m-dur').value = p.dur; $('m-rate').value = p.rate;
+  $('m-water').value = p.water; $('m-ratio').value = p.ratio;
+  calcMix();
+}));
+
+document.querySelectorAll('#p-mix input, #p-mix select').forEach(el => el.addEventListener('input', calcMix));
+document.querySelectorAll('#p-conc input, #p-conc select').forEach(el => el.addEventListener('input', calcConc));
+
+const tabs = [['t-mix','p-mix'], ['t-conc','p-conc'], ['t-ref','p-ref']];
+tabs.forEach(([t, p]) => $(t).addEventListener('click', () => {
+  tabs.forEach(([t2, p2]) => {
+    $(t2).setAttribute('aria-selected', String(t2 === t));
+    $(p2).hidden = p2 !== p;
+  });
+}));
+
+calcMix();
+calcConc();
+</script>
+</body>
+</html>
