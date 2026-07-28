@@ -14,8 +14,25 @@ RAG-Strategie (Race Across Germany, ~1.100 km Solo).
 - **Konzentrat & Rucksack** — Flaschen dick angesetzt, Rucksack nur Wasser: wie viel
   Pulver in die Flasche, welche Flaschen-Konzentration daraus wird und wie viel
   Wasser zum Verdünnen auf 6–8 % im Magen nachgetrunken werden muss.
+- **Trinkplan** — stundenweiser Plan über die gesamte Distanz. Schätzt die Schweißrate
+  aus Temperaturverlauf (Tag/Nacht-Kurve), Intensität und Körpergewicht — oder nimmt
+  eine selbst gemessene Rate. Rechnet daraus Trinkmenge, Aufteilung Drink/Wasser, die
+  Konzentration die im Magen entsteht, Flüssigkeits- und Natriumbilanz sowie die
+  Nachfüllstopps für Flaschen und Rucksack. Warnt, wenn das Defizit 2 % Körpergewicht
+  übersteigt, wenn die Magenentleerungsgrenze greift oder wenn die KH-Rate mehr
+  Trinkvolumen erzwingt als der Schweißverlust hergibt.
 - **Referenz** — Zielwerte, Konzentrations-Bewertung, Verhältnis-Tabelle und die
   zugrundeliegenden Formeln.
+
+## Modellannahmen im Trinkplan
+
+- Temperaturverlauf: Sinuskurve mit Minimum um 4 Uhr und Maximum um 16 Uhr.
+- Schweißrate ≈ (0,35 L/h + 45 ml/h je °C über 10 °C) × Intensitätsfaktor × kg/80.
+  Grobe Faustformel — eine eigene Messung (Wiegen vor/nach einer Testfahrt, im
+  Rechner eingebaut) ist deutlich genauer.
+- Aufnahme ist auf die eingestellte Magenentleerungsgrenze gedeckelt (Default 1 L/h);
+  was darüber hinaus verloren geht, läuft als Defizit auf.
+- Schwelle für die Defizit-Warnung: 2 % Körpergewicht.
 
 ## Formeln
 

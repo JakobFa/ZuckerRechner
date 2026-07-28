@@ -72,6 +72,10 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 th{font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 tbody tr:last-child td{border-bottom:0}
 td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr.refill td{background:var(--accent-soft)}
+tbody tr.hot td{background:color-mix(in srgb, var(--bad) 14%, transparent)}
+.tag{display:inline-block;font-size:.66rem;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--accent);color:#fff;margin-left:6px;vertical-align:1px}
+@media (prefers-color-scheme:dark){.tag{color:#151a1f}}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 pre{background:var(--panel-2);border-radius:10px;padding:14px;overflow-x:auto;font-size:.82rem;line-height:1.7;margin:0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
@@ -92,6 +96,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:32px}
 <div class="tabs" role="tablist">
   <button role="tab" id="t-mix"   aria-selected="true"  aria-controls="p-mix">Mischung</button>
   <button role="tab" id="t-conc"  aria-selected="false" aria-controls="p-conc">Konzentrat &amp; Rucksack</button>
+  <button role="tab" id="t-plan"  aria-selected="false" aria-controls="p-plan">Trinkplan</button>
   <button role="tab" id="t-ref"   aria-selected="false" aria-controls="p-ref">Referenz</button>
 </div>
 
@@ -235,6 +240,162 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:32px}
       <div class="stat"><div class="k">Wasser</div><div class="v"><span id="c-waterh">0</span><small>ml/h</small></div></div>
     </div>
     <p class="note">Pro Schluck Konzentrat rund <strong id="c-ratio-note">–</strong> Wasser hinterher, damit die Mischung im Magen bei der Ziel-Konzentration landet.</p>
+  </div>
+</section>
+
+<!-- ============ TRINKPLAN ============ -->
+<section id="p-plan" role="tabpanel" aria-labelledby="t-plan" hidden>
+  <div class="card">
+    <h2>Rennen</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="p-dur">Dauer</label>
+        <div class="row"><input type="number" id="p-dur" value="30" min="1" max="72" step="1"><span class="unit">h</span></div>
+      </div>
+      <div class="field">
+        <label for="p-start">Startzeit</label>
+        <div class="row"><input type="time" id="p-start" value="08:00"></div>
+      </div>
+      <div class="field">
+        <label for="p-rate">KH-Rate</label>
+        <div class="row"><input type="number" id="p-rate" value="60" min="0" max="140" step="5"><span class="unit">g/h</span></div>
+      </div>
+      <div class="field">
+        <label for="p-conc-in">Konzentration des angesetzten Drinks</label>
+        <div class="row"><input type="number" id="p-conc-in" value="7" min="4" max="30" step="0.5"><span class="unit">%</span></div>
+      </div>
+      <div class="field">
+        <label for="p-ratio">Verhältnis Malto : Fructose</label>
+        <select id="p-ratio">
+          <option value="auto" selected>Automatisch (nach Rate)</option>
+          <option value="99">Nur Maltodextrin</option>
+          <option value="3">3 : 1</option>
+          <option value="2.3">2,3 : 1</option>
+          <option value="2">2 : 1</option>
+          <option value="1.5">1,5 : 1</option>
+          <option value="1">1 : 1</option>
+        </select>
+      </div>
+    </div>
+    <p class="note">Bei 7 % ist der Drink trinkfertig, bei 15–20 % fährst du das Konzentrat-Setup — der Plan verschiebt dann automatisch Volumen vom Getränk zum Rucksack-Wasser.</p>
+  </div>
+
+  <div class="card">
+    <h2>Klima &amp; Schweiß</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="p-tday">Tages-Höchsttemperatur</label>
+        <div class="row"><input type="number" id="p-tday" value="24" min="-5" max="45" step="1"><span class="unit">°C</span></div>
+      </div>
+      <div class="field">
+        <label for="p-tnight">Nacht-Tiefsttemperatur</label>
+        <div class="row"><input type="number" id="p-tnight" value="12" min="-10" max="35" step="1"><span class="unit">°C</span></div>
+      </div>
+      <div class="field">
+        <label for="p-int">Intensität</label>
+        <select id="p-int">
+          <option value="0.85">Zone 1 — sehr locker</option>
+          <option value="1" selected>Zone 2 — niedrig bis mittel</option>
+          <option value="1.15">Zone 2–3 — zügig</option>
+          <option value="1.3">Zone 3 — hart</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="p-weight">Körpergewicht</label>
+        <div class="row"><input type="number" id="p-weight" value="80" min="40" max="140" step="1"><span class="unit">kg</span></div>
+      </div>
+      <div class="field">
+        <label for="p-mode">Schweißrate</label>
+        <select id="p-mode">
+          <option value="auto" selected>Schätzen (Temperatur &amp; Intensität)</option>
+          <option value="fix">Fester Wert</option>
+        </select>
+      </div>
+      <div class="field" id="p-fix-wrap" hidden>
+        <label for="p-fix">Gemessene Schweißrate</label>
+        <div class="row"><input type="number" id="p-fix" value="0.8" min="0.1" max="3" step="0.05"><span class="unit">L/h</span></div>
+      </div>
+      <div class="field">
+        <label for="p-sweatna">Natrium im Schweiß</label>
+        <div class="row"><input type="number" id="p-sweatna" value="800" min="200" max="2000" step="50"><span class="unit">mg/L</span></div>
+      </div>
+      <div class="field">
+        <label for="p-na">Natrium-Ziel im Getrunkenen</label>
+        <div class="row"><input type="number" id="p-na" value="500" min="0" max="1500" step="50"><span class="unit">mg/L</span></div>
+      </div>
+      <div class="field">
+        <label for="p-rep">Ersatzquote des Schweißverlusts</label>
+        <div class="row"><input type="number" id="p-rep" value="100" min="50" max="120" step="5"><span class="unit">%</span></div>
+      </div>
+      <div class="field">
+        <label for="p-max">Max. Aufnahme (Magenentleerung)</label>
+        <div class="row"><input type="number" id="p-max" value="1000" min="400" max="1500" step="50"><span class="unit">ml/h</span></div>
+      </div>
+      <div class="field">
+        <label for="p-bottle">Flaschen für den Drink</label>
+        <div class="row"><input type="number" id="p-bottle" value="1.5" min="0.2" max="10" step="0.1"><span class="unit">L</span></div>
+      </div>
+      <div class="field">
+        <label for="p-pack">Trinkrucksack (Wasser)</label>
+        <div class="row"><input type="number" id="p-pack" value="2" min="0.2" max="10" step="0.1"><span class="unit">L</span></div>
+      </div>
+    </div>
+    <div class="hint" id="p-sweat-hint"></div>
+  </div>
+
+  <div class="card">
+    <h2>Schweißrate selbst messen <span class="sub">genauer als jede Schätzung</span></h2>
+    <div class="grid">
+      <div class="field">
+        <label for="p-w1">Gewicht vorher</label>
+        <div class="row"><input type="number" id="p-w1" value="80" min="30" step="0.1"><span class="unit">kg</span></div>
+      </div>
+      <div class="field">
+        <label for="p-w2">Gewicht nachher</label>
+        <div class="row"><input type="number" id="p-w2" value="79" min="30" step="0.1"><span class="unit">kg</span></div>
+      </div>
+      <div class="field">
+        <label for="p-drunk">Währenddessen getrunken</label>
+        <div class="row"><input type="number" id="p-drunk" value="1" min="0" step="0.1"><span class="unit">L</span></div>
+      </div>
+      <div class="field">
+        <label for="p-tdur">Dauer der Testfahrt</label>
+        <div class="row"><input type="number" id="p-tdur" value="2" min="0.25" step="0.25"><span class="unit">h</span></div>
+      </div>
+    </div>
+    <div class="hint">Ergebnis: <strong id="p-measured">–</strong> — <button class="chip" id="p-apply" style="margin-left:4px">Als festen Wert übernehmen</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Bilanz über <span class="sub" id="p-sum-sub"></span></h2>
+    <div class="out">
+      <div class="stat hero"><div class="k">Trinken gesamt</div><div class="v"><span id="p-o-fluid">0</span><small>L</small></div></div>
+      <div class="stat"><div class="k">Ø pro Stunde</div><div class="v"><span id="p-o-mlh">0</span><small>ml/h</small></div></div>
+      <div class="stat"><div class="k">Schweißverlust</div><div class="v"><span id="p-o-sweat">0</span><small>L</small></div></div>
+      <div class="stat"><div class="k">Max. Defizit</div><div class="v"><span id="p-o-def">0</span><small>%&nbsp;KG</small></div></div>
+      <div class="stat"><div class="k">Natrium-Verlust</div><div class="v"><span id="p-o-naloss">0</span><small>mg</small></div></div>
+      <div class="stat"><div class="k">Natrium aus Drink</div><div class="v"><span id="p-o-nain">0</span><small>mg</small></div></div>
+      <div class="stat hero"><div class="k">Maltodextrin</div><div class="v"><span id="p-o-malto">0</span><small>g</small></div></div>
+      <div class="stat hero"><div class="k">Fructose</div><div class="v"><span id="p-o-fruc">0</span><small>g</small></div></div>
+      <div class="stat hero"><div class="k">Salz (NaCl)</div><div class="v"><span id="p-o-salt">0</span><small>g</small></div></div>
+      <div class="stat"><div class="k">Flaschen reichen</div><div class="v"><span id="p-o-bh">0</span><small>h</small></div></div>
+      <div class="stat"><div class="k">Rucksack reicht</div><div class="v"><span id="p-o-ph">0</span><small>h</small></div></div>
+      <div class="stat"><div class="k">Nachfüllstopps</div><div class="v"><span id="p-o-stops">0</span></div></div>
+    </div>
+    <div class="hint" id="p-o-verdict"></div>
+    <div class="hint" id="p-o-na-verdict"></div>
+  </div>
+
+  <div class="card">
+    <h2>Stunde für Stunde</h2>
+    <div class="scroll"><table id="p-table">
+      <thead><tr>
+        <th>Zeit</th><th>h</th><th>°C</th><th>Schweiß</th><th>Trinken</th>
+        <th>Drink</th><th>Wasser</th><th>Magen-%</th><th>KH kum.</th><th>Defizit</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="note"><strong>Drink</strong> = angesetztes Getränk aus den Flaschen, <strong>Wasser</strong> = pur aus dem Rucksack. <strong>Magen-%</strong> ist die Konzentration, die entsteht, wenn beides zusammenkommt — die Zahl, die über die Verträglichkeit entscheidet. Zeilen mit Nachfüll-Marker zeigen, wann Flaschen oder Rucksack leer sind.</p>
   </div>
 </section>
 
@@ -406,6 +567,162 @@ function calcConc(){
   $('c-verdict').innerHTML = v + ` Salz auf die gesamte Flüssigkeit gerechnet, da das Rucksack-Wasser pur ist.`;
 }
 
+// ---- Trinkplan ----------------------------------------------------------
+
+// Temperaturverlauf über den Tag: Minimum um 4 Uhr, Maximum um 16 Uhr.
+function tempAt(clock, tMin, tMax){
+  return tMin + (tMax - tMin) * 0.5 * (1 - Math.cos(2 * Math.PI * (clock - 4) / 24));
+}
+
+// Grobe Schätzung der Schweißrate: ~0,35 L/h bei 10 °C, +45 ml/h je Grad darüber,
+// skaliert mit Intensität und Körpergewicht. Ersetzt keine eigene Messung.
+function sweatRate(temp, intensity, weight){
+  const base = 0.35 + 0.045 * (temp - 10);
+  return Math.max(0.15, base) * intensity * (weight / 80);
+}
+
+const hhmm = clock => {
+  const h = Math.floor(((clock % 24) + 24) % 24);
+  const m = Math.round((clock - Math.floor(clock)) * 60) % 60;
+  return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+};
+
+function calcPlan(){
+  const dur    = Math.min(Math.max(+$('p-dur').value || 1, 1), 72);
+  const [sh, sm] = ($('p-start').value || '08:00').split(':').map(Number);
+  const startClock = (sh || 0) + (sm || 0) / 60;
+  const rate   = Math.max(+$('p-rate').value || 0, 0);
+  const conc   = Math.min(Math.max(+$('p-conc-in').value || 7, 1), 40);
+  const tDay   = +$('p-tday').value   || 0;
+  const tNight = +$('p-tnight').value || 0;
+  const inten  = +$('p-int').value    || 1;
+  const weight = Math.max(+$('p-weight').value || 80, 30);
+  const fixed  = $('p-mode').value === 'fix';
+  const fixVal = Math.max(+$('p-fix').value || 0.8, 0.05);
+  const sweatNa= Math.max(+$('p-sweatna').value || 0, 0);
+  const na     = Math.max(+$('p-na').value || 0, 0);
+  const rep    = Math.max(+$('p-rep').value || 100, 0) / 100;
+  const maxIn  = Math.max(+$('p-max').value || 1000, 100) / 1000;  // L/h
+  const bottle = Math.max(+$('p-bottle').value || 1.5, 0.05);
+  const pack   = Math.max(+$('p-pack').value || 2, 0.05);
+
+  $('p-fix-wrap').hidden = !fixed;
+
+  const rows = [];
+  let totalFluid = 0, totalSweat = 0, totalDrink = 0, totalWater = 0, totalCarbs = 0;
+  let deficit = 0, maxDeficit = 0, stops = 0, excess = 0;
+  let cumDrink = 0, cumWater = 0, capped = false, thick = false;
+
+  const n = Math.ceil(dur);
+  for (let i = 0; i < n; i++){
+    const frac  = Math.min(1, dur - i);
+    const clock = startClock + i + frac / 2;
+    const temp  = tempAt(clock, tNight, tDay);
+    const sweat = fixed ? fixVal : sweatRate(temp, inten, weight);   // L/h
+    const want  = sweat * rep;
+    const intakeRate = Math.min(want, maxIn);
+    if (want > maxIn + 1e-9) capped = true;
+
+    const carbs = rate * frac;
+    const drink = carbs / (conc / 100) / 1000;          // L Getränk für die KH
+    const need  = intakeRate * frac;
+    const fluid = Math.max(need, drink);                // Getränk muss rein, auch wenn es mehr ist
+    const water = Math.max(fluid - drink, 0);
+    const effC  = fluid > 0 ? carbs / (fluid * 1000) * 100 : 0;
+    if (effC > 8.5) thick = true;
+    excess += Math.max(drink - need, 0);   // Volumen, das nur der KH-Rate wegen reinmuss
+
+    // Nachfüllen, sobald Flaschen oder Rucksack für diese Stunde nicht mehr reichen
+    let refill = '';
+    if (cumDrink + drink > bottle + 1e-9){ refill = 'Flaschen'; cumDrink = 0; }
+    if (cumWater + water > pack + 1e-9){ refill = refill ? 'Flaschen + Rucksack' : 'Rucksack'; cumWater = 0; }
+    if (refill) stops++;
+    cumDrink += drink; cumWater += water;
+
+    deficit += sweat * frac - fluid;
+    maxDeficit = Math.max(maxDeficit, deficit);
+    totalFluid += fluid; totalSweat += sweat * frac; totalDrink += drink;
+    totalWater += water; totalCarbs += carbs;
+
+    rows.push({clock, frac, temp, sweat, fluid, drink, water, effC,
+               carbsCum: totalCarbs, deficit, refill,
+               hot: deficit > 0.02 * weight});
+  }
+
+  const ratioSel = $('p-ratio').value;
+  const ratio = ratioSel === 'auto' ? autoRatio(rate) : +ratioSel;
+  const salt  = na * totalFluid * NA_TO_NACL / 1000;
+  const naIn  = na * totalFluid;
+  const naOut = sweatNa * totalSweat;
+
+  $('p-sum-sub').textContent = `${nf(dur,0)} h ab ${hhmm(startClock)} · ${ratioLabel(ratio)}`;
+  $('p-o-fluid').textContent = nf(totalFluid, 1);
+  $('p-o-mlh').textContent   = nf(totalFluid * 1000 / dur, 0);
+  $('p-o-sweat').textContent = nf(totalSweat, 1);
+  $('p-o-def').textContent   = nf(Math.max(maxDeficit, 0) / weight * 100, 1);
+  $('p-o-naloss').textContent= nf(naOut, 0);
+  $('p-o-nain').textContent  = nf(naIn, 0);
+  $('p-o-malto').textContent = nf(totalCarbs * maltoShare(ratio), 0);
+  $('p-o-fruc').textContent  = nf(totalCarbs - totalCarbs * maltoShare(ratio), 0);
+  $('p-o-salt').textContent  = nf(salt, 1);
+  $('p-o-stops').textContent = stops;
+
+  const drinkPerH = rate / (conc / 100) / 1000;      // L/h Getränk, konstant
+  const waterPerH = totalWater / dur;                 // L/h Wasser im Schnitt
+  $('p-o-bh').textContent = drinkPerH > 0 ? nf(bottle / drinkPerH, 1) : '∞';
+  $('p-o-ph').textContent = waterPerH > 0.001 ? nf(pack / waterPerH, 1) : '∞';
+
+  const defPct = Math.max(maxDeficit, 0) / weight * 100;
+  let v;
+  if (defPct > 3)      v = `<strong>Defizit bis ${nf(defPct,1)} % Körpergewicht — zu viel.</strong> Ab ~2 % fällt die Leistung spürbar ab. Aufnahme erhöhen, Tempo raus oder in der Hitze kühlere Stunden nutzen.`;
+  else if (defPct > 2) v = `<strong>Defizit bis ${nf(defPct,1)} % Körpergewicht — an der Grenze.</strong> ~2 % gelten als Schwelle, ab der es merklich kostet.`;
+  else if (defPct > 0) v = `<strong>Defizit bleibt bei ${nf(defPct,1)} % Körpergewicht.</strong> Unkritisch, das ist der übliche Arbeitsbereich über lange Distanzen.`;
+  else                 v = `<strong>Kein Defizit.</strong> Du ersetzt rechnerisch alles — über 30 h eher theoretisch, plane etwas Puffer ein.`;
+  if (capped) v += ` Die Aufnahmegrenze von ${nf(maxIn*1000,0)} ml/h greift in den heißen Stunden: mehr geht durch den Magen nicht, das Defizit entsteht dort zwangsläufig.`;
+  if (thick)  v += ` In manchen Stunden liegt die Magen-Konzentration über 8 % — dort bewusst zusätzlich Wasser trinken oder KH auf feste Nahrung verlagern.`;
+  if (excess > 1) v += ` Achtung: ${nf(excess,1)} L über die Distanz trinkst du nur, weil ${nf(rate,0)} g/h bei ${nf(conc,1)} % dieses Volumen vorgeben — vor allem nachts liegt das deutlich über dem Schweißverlust. Drink dicker ansetzen (${nf(conc*1.5,0)}–${nf(conc*2.5,0)} %) und die Menge über Rucksack-Wasser steuern.`;
+  $('p-o-verdict').innerHTML = v;
+
+  const gap = naOut - naIn;
+  $('p-o-na-verdict').innerHTML = gap > 0
+    ? `<strong>Natrium-Lücke: ${nf(gap,0)} mg</strong> über die gesamte Distanz (${nf(naOut,0)} mg verloren, ${nf(naIn,0)} mg über den Drink). Eine vollständige Deckung ist nicht nötig, aber grob die Hälfte davon zu schließen ist sinnvoll — das entspricht ${nf(gap/2/200,0)} Salzkapseln à 200 mg.`
+    : `<strong>Natrium-Bilanz ausgeglichen</strong> (${nf(naIn,0)} mg aufgenommen, ${nf(naOut,0)} mg verloren). Zusätzliche Kapseln brauchst du bei diesen Annahmen nicht.`;
+
+  const tb = $('p-table').querySelector('tbody');
+  tb.innerHTML = rows.map(r => `<tr class="${r.hot ? 'hot' : ''}${r.refill ? ' refill' : ''}">
+    <td class="num">${hhmm(r.clock - r.frac/2)}${r.refill ? `<span class="tag">${r.refill}</span>` : ''}</td>
+    <td class="num">${r.frac < 1 ? nf(r.frac,1) : '1'}</td>
+    <td class="num">${nf(r.temp,0)}</td>
+    <td class="num">${nf(r.sweat*1000,0)} ml</td>
+    <td class="num">${nf(r.fluid*1000,0)} ml</td>
+    <td class="num">${nf(r.drink*1000,0)} ml</td>
+    <td class="num">${nf(r.water*1000,0)} ml</td>
+    <td class="num">${nf(r.effC,1)} %</td>
+    <td class="num">${nf(r.carbsCum,0)} g</td>
+    <td class="num">${r.deficit > 0 ? nf(r.deficit,2) + ' L' : '–'}</td>
+  </tr>`).join('');
+
+  const tLo = tempAt(4, tNight, tDay), tHi = tempAt(16, tNight, tDay);
+  $('p-sweat-hint').innerHTML = fixed
+    ? `Fester Wert: <strong>${nf(fixVal,2)} L/h</strong> über die gesamte Distanz. Der Temperaturverlauf steht dann nur in der Tabelle, beeinflusst die Rechnung aber nicht.`
+    : `Geschätzt: <strong>${nf(sweatRate(tHi, inten, weight),2)} L/h</strong> in der Mittagshitze (${nf(tHi,0)} °C) und <strong>${nf(sweatRate(tLo, inten, weight),2)} L/h</strong> in der kühlsten Nachtstunde (${nf(tLo,0)} °C). Das ist eine grobe Faustformel — eine eigene Messung schlägt sie deutlich.`;
+
+  // Messhelfer
+  const w1 = +$('p-w1').value || 0, w2 = +$('p-w2').value || 0;
+  const drunk = +$('p-drunk').value || 0, td = Math.max(+$('p-tdur').value || 0, 0.01);
+  const measured = (w1 - w2 + drunk) / td;
+  $('p-measured').textContent = measured > 0 ? nf(measured, 2) + ' L/h' : 'Werte prüfen';
+  $('p-apply').dataset.val = measured > 0 ? measured.toFixed(2) : '';
+}
+
+$('p-apply').addEventListener('click', () => {
+  const v = $('p-apply').dataset.val;
+  if (!v) return;
+  $('p-fix').value = v;
+  $('p-mode').value = 'fix';
+  calcPlan();
+});
+
 const presets = {
   test: {dur:3,  rate:60, water:2, ratio:'3'},
   rag:  {dur:30, rate:60, water:25, ratio:'auto'}
@@ -419,8 +736,9 @@ document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('clic
 
 document.querySelectorAll('#p-mix input, #p-mix select').forEach(el => el.addEventListener('input', calcMix));
 document.querySelectorAll('#p-conc input, #p-conc select').forEach(el => el.addEventListener('input', calcConc));
+document.querySelectorAll('#p-plan input, #p-plan select').forEach(el => el.addEventListener('input', calcPlan));
 
-const tabs = [['t-mix','p-mix'], ['t-conc','p-conc'], ['t-ref','p-ref']];
+const tabs = [['t-mix','p-mix'], ['t-conc','p-conc'], ['t-plan','p-plan'], ['t-ref','p-ref']];
 tabs.forEach(([t, p]) => $(t).addEventListener('click', () => {
   tabs.forEach(([t2, p2]) => {
     $(t2).setAttribute('aria-selected', String(t2 === t));
@@ -430,6 +748,7 @@ tabs.forEach(([t, p]) => $(t).addEventListener('click', () => {
 
 calcMix();
 calcConc();
+calcPlan();
 </script>
 </body>
 </html>
